@@ -430,11 +430,14 @@ static const uint8_t report_map[] = {
     0x09, 0x01,       /* usage: consumer control */
     0xA1, 0x01,       /* collection: application */
     0x85, 0x01,       /*   report id 1 */
-    0x15, 0x00, 0x25, 0x01, 0x75, 0x01, 0x95, 0x02, /* two 1-bit buttons */
-    0x09, 0xE9,       /*   volume up: the Camera app's shutter */
-    0x09, 0xEA,       /*   volume down */
+    0x15, 0x00, 0x25, 0x01, 0x75, 0x01, 0x95, 0x05, /* five 1-bit media buttons */
+    0x09, 0xE9,       /*   bit 0 (0x01): volume up */
+    0x09, 0xEA,       /*   bit 1 (0x02): volume down */
+    0x09, 0xCD,       /*   bit 2 (0x04): play/pause */
+    0x09, 0xB5,       /*   bit 3 (0x08): next track */
+    0x09, 0xB6,       /*   bit 4 (0x10): prev track */
     0x81, 0x02,       /*   input */
-    0x95, 0x06, 0x81, 0x03, /* padding to a byte */
+    0x95, 0x03, 0x81, 0x03, /* padding to a byte */
     0xC0,
 };
 /* The computer's, in its own service: a mouse with three buttons, x, y and a wheel (relative, report id 1), a keyboard
@@ -549,10 +552,11 @@ static const struct ble_gatt_svc_def services[] = {
 
 static void key(uint8_t bits) /* press, then release */
 {
-    if (!b.connected || !report_handle) return;
+    uint16_t conn = b.connected ? b.conn : host_conn;
+    if (conn == BLE_HS_CONN_HANDLE_NONE || !report_handle) return;
     uint8_t up = 0;
-    ble_gatts_notify_custom(b.conn, report_handle, ble_hs_mbuf_from_flat(&bits, 1));
-    ble_gatts_notify_custom(b.conn, report_handle, ble_hs_mbuf_from_flat(&up, 1));
+    ble_gatts_notify_custom(conn, report_handle, ble_hs_mbuf_from_flat(&bits, 1));
+    ble_gatts_notify_custom(conn, report_handle, ble_hs_mbuf_from_flat(&up, 1));
 }
 
 /* ---------- the computer: the remote's pages, pointer and scroll, the music app's media keys ---------- */
@@ -640,11 +644,11 @@ static void host_cmd(int what, int dx, int dy) /* from the UI: the remote and th
             dx -= sx, dy -= sy;
         }
         break;
-    case HOST_PLAY_PAUSE: press_media(0xCD); break;
-    case HOST_TRACK_NEXT: press_media(0xB5); break;
-    case HOST_TRACK_PREV: press_media(0xB6); break;
-    case HOST_VOL_UP: press_media(0xE9); break;
-    case HOST_VOL_DOWN: press_media(0xEA); break;
+    case HOST_PLAY_PAUSE: key(0x04); press_media(0xCD); break;
+    case HOST_TRACK_NEXT: key(0x08); press_media(0xB5); break;
+    case HOST_TRACK_PREV: key(0x10); press_media(0xB6); break;
+    case HOST_VOL_UP: key(0x01); press_media(0xE9); break;
+    case HOST_VOL_DOWN: key(0x02); press_media(0xEA); break;
     }
 }
 
