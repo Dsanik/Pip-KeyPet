@@ -1,4 +1,4 @@
-/* The debug link over USB: a status line a second and the day's history out, text commands in.
+﻿/* The debug link over USB: a status line a second and the day's history out, text commands in.
    tools/pipdebug.py talks to it. Lines out start with '@' so they stand out of the log:
      @S {json}          now: mood, why, needs, valence, features, the worst frame of the last 5 s (fw)...
      @H t mood f e fu l w day v asleep why   one history row (a minute each, the last 24 h; kept in flash)
@@ -31,6 +31,8 @@
 #include <stdlib.h>
 #include <string.h>
 #include <time.h>
+#include <sys/time.h>
+extern int tz_min;
 
 #define HIST_N (24 * 60)
 typedef struct { int32_t t; uint8_t mood, need[5], why; int8_t day, v; uint8_t asleep, tag[2]; } hist_t; /* 16 bytes */
@@ -253,7 +255,7 @@ static void command(char *line)
     if (!strcmp(c, "hist")) { hist_dump(); return; }
     if (!strcmp(c, "names")) { names(); return; }
     if (!strcmp(c, "tune")) { tune(); return; }
-    if (!strcmp(c, "config")) { config(); return; }
+    if (!strcmp(c, "time") && n > 1) { struct timeval tv = {.tv_sec = strtoll(arg[1], NULL, 10)}; settimeofday(&tv, NULL); if (n > 2) tz_min = atoi(arg[2]); return; } if (!strcmp(c, "config")) { config(); return; }
     if (!strcmp(c, "pm")) { esp_pm_dump_locks(stdout); return; } /* who keeps the chip awake */
     if (!strcmp(c, "bat")) { if (n > 1 && !strcmp(arg[1], "clear")) batlog_clear(); batlog_dump(put); return; }
     ui_lock();
@@ -327,3 +329,4 @@ static void debug_task(void *arg)
 }
 
 void debug_start(void) { xTaskCreate(debug_task, "debug", 4096, NULL, 3, NULL); }
+

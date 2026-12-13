@@ -1,4 +1,4 @@
-<!doctype html>
+﻿<!doctype html>
 <html lang="ru">
 <head>
 <meta charset="utf-8">
@@ -355,7 +355,7 @@ async function openPort(p) {
   state('По кабелю', true);
   /* opening the port may reset the keychain: ask until it answers (it boots in ~4 s) */
   cfg = null;
-  const ask = setInterval(() => { if (cfg || !port) clearInterval(ask); else send('config'); }, 1000);
+  const ask = setInterval(() => { if (cfg || !port) clearInterval(ask); else send('time ' + Math.floor(Date.now()/1000) + ' ' + (-new Date().getTimezoneOffset())); send('config'); }, 1000);
 }
 async function closePort() {
   if (!port) return null;
@@ -387,7 +387,7 @@ $('ble').onclick = async () => {
     await tx.startNotifications();
     dev.addEventListener('gattserverdisconnected', () => { ble = null; state('Bluetooth отключился', false); });
     state('По Bluetooth', true);
-    send('config');
+    send('time ' + Math.floor(Date.now()/1000) + ' ' + (-new Date().getTimezoneOffset())); send('config');
   } catch (e) { if (e.name !== 'NotFoundError') state('Bluetooth: ' + e.message, false); }
 };
 setInterval(() => { if ((port || ble) && Date.now() - alive > 4000 && alive) state('Угрюм не отвечает — переподключи', false); }, 1000);
@@ -492,3 +492,4 @@ $('flash').onclick = async () => {
 </script>
 </body>
 </html>
+
