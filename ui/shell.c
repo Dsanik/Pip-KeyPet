@@ -77,14 +77,21 @@ static void bat_show(void)
     if (!sh.bat) return;
     lv_obj_set_flag(sh.bat, LV_OBJ_FLAG_HIDDEN, bat.pct < 0);
     if (bat.pct < 0) return;
-    uint32_t c = TH_IS_RED ? (bat.pct < 20 ? th->text : th->accent) /* the red themes have no orange or green */
-                 : bat.pct < 20 ? 0xFF453A : bat.pct < 50 ? 0xFF9F0A : 0x34C759;
+    uint32_t c = bat.charging
+                 ? (TH_IS_RED ? 0xFF453A : 0x30D158)
+                 : (TH_IS_RED ? (bat.pct < 20 ? th->text : th->accent)
+                              : bat.pct < 20 ? 0xFF453A : bat.pct < 50 ? 0xFF9F0A : 0x34C759);
+    uint32_t edge = bat.charging
+                    ? (TH_IS_RED ? 0xFFFFFF : 0x30D158)
+                    : (TH_IS_RED ? th->dim : 0x8E8E93);
     lv_obj_set_width(sh.bat_fill, 2 + 26 * bat.pct / 100);
     lv_obj_set_style_bg_color(sh.bat_fill, lv_color_hex(c), 0);
+    if (sh.bat_body) lv_obj_set_style_border_color(sh.bat_body, lv_color_hex(edge), 0);
+    if (sh.bat_nub) lv_obj_set_style_bg_color(sh.bat_nub, lv_color_hex(edge), 0);
 }
 void shell_battery(int percent, bool charging)
 {
-    bool changed = percent != bat.pct;
+    bool changed = percent != bat.pct || charging != bat.charging;
     bat.pct = percent, bat.charging = charging, pip_battery(percent, charging);
     if (changed) bat_show();
 }
@@ -95,9 +102,9 @@ int shell_battery_level(bool *charging)
 }
 const char *shell_battery_text(void)
 {
-    static char t[8];
+    static char t[24];
     if (bat.pct < 0) return "--";
-    lv_snprintf(t, sizeof t, "%d%%%s", bat.pct, bat.charging ? "+" : "");
+    lv_snprintf(t, sizeof t, "%d%%%s", bat.pct, bat.charging ? "[+]" : "");
     return t;
 }
 int shell_menu_style(void) { return sh.style; }

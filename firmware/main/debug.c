@@ -233,7 +233,7 @@ static void command(char *line)
         static uint32_t a_uid = 10000;
         ui_lock();
         phone_link(PHONE_ON, 0);
-        phone_note(++a_uid, app[0] ? app : "Android", title[0] ? title : app, text, tm.tm_hour, tm.tm_min, false);
+        phone_note(++a_uid, app[0] ? app : "Android", title[0] ? title : app, text, tm.tm_hour, tm.tm_min, true);
         ui_unlock();
         return;
     }
