@@ -213,7 +213,7 @@ details p{margin:8px 0 0}
           <div><label for="bright">Яркость</label>
             <div class="range"><input type="range" id="bright" min="10" max="100" step="5" value="80"><output id="brightOut">80%</output></div></div>
           <div><label for="theme">Оформление</label>
-            <select id="theme"><option value="1">Приборка — строгое, с оранжевым</option><option value="3">Диагностика — ретро-терминал</option></select></div>
+            <select id="theme"><option value="0">Тишина — минималистичный монохром</option><option value="1">Приборка — строгое, с оранжевым</option><option value="2">Apple — тёмное стекло</option><option value="3">Диагностика — ретро-терминал</option><option value="4">Амулет — чёрный фон и пульсирующая руна</option><option value="5">Багровый — чёрно-красное выживание</option></select></div>
         </div>
 
         <div class="card">
@@ -355,7 +355,7 @@ async function openPort(p) {
   state('По кабелю', true);
   /* opening the port may reset the keychain: ask until it answers (it boots in ~4 s) */
   cfg = null;
-  const ask = setInterval(() => { if (cfg || !port) clearInterval(ask); else send('config'); }, 1000);
+  const ask = setInterval(() => { if (cfg || !port) clearInterval(ask); else send('time ' + Math.floor(Date.now()/1000) + ' ' + (-new Date().getTimezoneOffset())); send('config'); }, 1000);
 }
 async function closePort() {
   if (!port) return null;
@@ -387,7 +387,7 @@ $('ble').onclick = async () => {
     await tx.startNotifications();
     dev.addEventListener('gattserverdisconnected', () => { ble = null; state('Bluetooth отключился', false); });
     state('По Bluetooth', true);
-    send('config');
+    send('time ' + Math.floor(Date.now()/1000) + ' ' + (-new Date().getTimezoneOffset())); send('config');
   } catch (e) { if (e.name !== 'NotFoundError') state('Bluetooth: ' + e.message, false); }
 };
 setInterval(() => { if ((port || ble) && Date.now() - alive > 4000 && alive) state('Угрюм не отвечает — переподключи', false); }, 1000);
