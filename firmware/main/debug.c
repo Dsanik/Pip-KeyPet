@@ -225,6 +225,39 @@ static void field(char *dst, size_t n, char **s) /* the next "|"-separated field
 
 static void command(char *line)
 {
+    if (!strncmp(line, "note ", 5)) {
+        char *s = line + 5;
+        char app[32] = {0}, title[64] = {0}, text[128] = {0};
+        field(app, sizeof app, &s); field(title, sizeof title, &s); field(text, sizeof text, &s);
+        time_t now = time(NULL); struct tm tm; localtime_r(&now, &tm);
+        static uint32_t a_uid = 10000;
+        ui_lock();
+        phone_link(PHONE_ON, 0);
+        phone_note(++a_uid, app[0] ? app : "Android", title[0] ? title : app, text, tm.tm_hour, tm.tm_min, false);
+        ui_unlock();
+        return;
+    }
+    if (!strncmp(line, "call ", 5)) {
+        char *s = line + 5;
+        char name[48] = {0}, kind[24] = {0};
+        field(name, sizeof name, &s); field(kind, sizeof kind, &s);
+        ui_lock();
+        phone_link(PHONE_ON, 0);
+        phone_call(name[0] ? 9999 : 0, name[0] ? name : NULL, kind[0] ? kind : "????????");
+        ui_unlock();
+        return;
+    }
+    if (!strncmp(line, "track ", 6)) {
+        char *s = line + 6;
+        char title[64] = {0}, artist[64] = {0}, dur_s[16] = {0}, pos_s[16] = {0}, play_s[8] = {0};
+        field(title, sizeof title, &s); field(artist, sizeof artist, &s);
+        field(dur_s, sizeof dur_s, &s); field(pos_s, sizeof pos_s, &s); field(play_s, sizeof play_s, &s);
+        ui_lock();
+        phone_link(PHONE_ON, 0);
+        phone_track(title[0] ? title : NULL, artist, atoi(dur_s), (float)atof(pos_s), play_s[0] != '0');
+        ui_unlock();
+        return;
+    }
     /* the profile, with spaces in it: name first|last|org, link i service|handle|url (an empty url clears it) */
     if (!strncmp(line, "name ", 5) || !strncmp(line, "link ", 5)) {
         char *s = line + 5;
