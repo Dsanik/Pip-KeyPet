@@ -2749,6 +2749,118 @@ static void ss_open(lv_obj_t *scr)
     ss.timer = lv_timer_create(ss_tick, SS_FRAME_MS, NULL);
 }
 
+
+/* ================= Alarm ================= */
+static struct {
+    int hour, min, last_day;
+    bool enabled, ringing, open;
+    lv_obj_t *head, *time_lbl, *st_lbl, *tog_lbl;
+} al = {.hour = 7, .min = 30, .last_day = -1};
+
+static void alarm_refresh(void)
+{
+    if (!al.open) return;
+    char buf[32];
+    snprintf(buf, sizeof buf, "%02d:%02d", al.hour, al.min);
+    lv_label_set_text(al.time_lbl, buf);
+    if (al.ringing) {
+        lv_label_set_text(al.head, th_label("подъём!"));
+        lv_label_set_text(al.st_lbl, th_label("СТОП"));
+        lv_obj_set_style_text_color(al.st_lbl, lv_color_hex(0xFF453A), 0);
+        if (al.tog_lbl) lv_label_set_text(al.tog_lbl, th_label("СТОП"));
+    } else {
+        lv_label_set_text(al.head, th_label("будильник"));
+        lv_label_set_text(al.st_lbl, th_label(al.enabled ? "ВКЛ" : "ВЫКЛ"));
+        lv_obj_set_style_text_color(al.st_lbl, lv_color_hex(al.enabled ? (TH_IS_RED ? 0xFFFFFF : 0x30D158) : th->dim), 0);
+        if (al.tog_lbl) lv_label_set_text(al.tog_lbl, th_label(al.enabled ? "ВЫКЛЮЧИТЬ" : "ВКЛЮЧИТЬ"));
+    }
+}
+
+static void alarm_stop_ring(void)
+{
+    al.ringing = false;
+    alarm_refresh();
+}
+
+static void alarm_step(int dh, int dm)
+{
+    if (al.ringing) { alarm_stop_ring(); return; }
+    al.hour = (al.hour + dh + 24) % 24;
+    al.min = (al.min + dm + 60) % 60;
+    al.enabled = true;
+    al.last_day = -1;
+    voice_say(VOICE_TICK);
+    alarm_refresh();
+}
+
+static void alarm_dec_h(lv_event_t *e) { (void)e; alarm_step(-1, 0); }
+static void alarm_inc_h(lv_event_t *e) { (void)e; alarm_step(1, 0); }
+static void alarm_dec_m(lv_event_t *e) { (void)e; alarm_step(0, -1); }
+static void alarm_inc_m(lv_event_t *e) { (void)e; alarm_step(0, 1); }
+
+static void alarm_toggle(lv_event_t *e)
+{
+    (void)e;
+    if (al.ringing) { alarm_stop_ring(); return; }
+    al.enabled = !al.enabled;
+    al.last_day = -1;
+    voice_say(al.enabled ? VOICE_HAPPY : VOICE_TICK);
+    alarm_refresh();
+}
+
+static bool alarm_button(int id)
+{
+    if (al.ringing) { alarm_stop_ring(); return true; }
+    if (id == PIP_BTN_PWR) { alarm_toggle(NULL); return true; }
+    return false;
+}
+
+static void alarm_close(void) { al.open = false; al.tog_lbl = NULL; }
+
+static void alarm_open(lv_obj_t *r)
+{
+    al.open = true;
+    al.head = th_header(r, "будильник", 44);
+    al.time_lbl = th_text(r, th->digits, th->text, "07:30");
+    lv_obj_align(al.time_lbl, LV_ALIGN_CENTER, 0, -56);
+
+    al.st_lbl = th_text(r, th->body, th->dim, "ВЫКЛ");
+    lv_obj_align(al.st_lbl, LV_ALIGN_CENTER, 0, 2);
+
+    th_button_at(r, 68,  274, 76, "-Ч", false, alarm_dec_h);
+    th_button_at(r, 152, 274, 76, "+Ч", false, alarm_inc_h);
+    th_button_at(r, 238, 274, 76, "-М", false, alarm_dec_m);
+    th_button_at(r, 322, 274, 76, "+М", false, alarm_inc_m);
+
+    lv_obj_t *btn = th_button_at(r, 133, 332, 200, "ВКЛЮЧИТЬ", true, alarm_toggle);
+    al.tog_lbl = lv_obj_get_child(btn, 0);
+
+    alarm_refresh();
+}
+
+static void alarm_watch(lv_timer_t *t)
+{
+    (void)t;
+    if (al.ringing) {
+        pip_wake();
+        if (!voice_busy()) voice_say(VOICE_ALARM);
+        return;
+    }
+    if (!al.enabled) return;
+    int64_t loc = shell_local_time();
+    if (loc < 1700000000LL) return;
+    time_t tt = (time_t)loc;
+    struct tm tm;
+    gmtime_r(&tt, &tm);
+    if (tm.tm_hour == al.hour && tm.tm_min == al.min && al.last_day != tm.tm_yday) {
+        al.last_day = tm.tm_yday;
+        al.ringing = true;
+        pip_wake();
+        shell_open("alarm");
+        voice_say(VOICE_ALARM);
+    }
+}
+
 /* ================= the list: the first one sits in the middle of the honeycomb ================= */
 
 const app_t apps[] = {
@@ -2759,6 +2871,8 @@ const app_t apps[] = {
     {.id = "badge", .name = "Бейдж", .icon = ICON_BADGE, .color = 0x6D7CFF, .open = badge_open, .button = badge_button, .awake = true},
     {.id = "timer", .name = "Таймер", .icon = ICON_TIMER, .color = 0xFF9230, .open = timer_open, .close = timer_close,
      .button = timer_button, .awake = true},
+    {.id = "alarm", .name = "Будильник", .icon = ICON_BELL, .color = 0xFF375F, .open = alarm_open, .close = alarm_close,
+     .button = alarm_button, .awake = true},
     {.id = "stopwatch", .name = "Секундомер", .icon = ICON_STOPWATCH, .color = 0xFF4245, .open = sw_open, .close = sw_close,
      .button = sw_button, .awake = true},
     {.id = "torch", .name = "Фонарик", .icon = ICON_TORCH, .color = 0xFFD600, .open = torch_open, .awake = true},
@@ -2797,4 +2911,5 @@ void apps_init(void)
 {
     tm_watch = lv_timer_create(timer_watch, 250, NULL);
     lv_timer_pause(tm_watch); /* resumed by timer_start */
+    lv_timer_create(alarm_watch, 1000, NULL);
 }
