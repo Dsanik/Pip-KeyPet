@@ -2756,6 +2756,7 @@ static struct {
     bool enabled, ringing, open;
     lv_obj_t *head, *time_lbl, *st_lbl, *tog_lbl;
 } al = {.hour = 7, .min = 30, .last_day = -1};
+static lv_timer_t *al_watch;
 
 static void alarm_refresh(void)
 {
@@ -2779,6 +2780,7 @@ static void alarm_refresh(void)
 static void alarm_stop_ring(void)
 {
     al.ringing = false;
+    if (!al.enabled && al_watch) lv_timer_pause(al_watch);
     alarm_refresh();
 }
 
@@ -2789,6 +2791,7 @@ static void alarm_step(int dh, int dm)
     al.min = (al.min + dm + 60) % 60;
     al.enabled = true;
     al.last_day = -1;
+    if (al_watch) lv_timer_resume(al_watch);
     voice_say(VOICE_TICK);
     alarm_refresh();
 }
@@ -2804,6 +2807,7 @@ static void alarm_toggle(lv_event_t *e)
     if (al.ringing) { alarm_stop_ring(); return; }
     al.enabled = !al.enabled;
     al.last_day = -1;
+    if (al_watch) { if (al.enabled) lv_timer_resume(al_watch); else lv_timer_pause(al_watch); }
     voice_say(al.enabled ? VOICE_HAPPY : VOICE_TICK);
     alarm_refresh();
 }
@@ -2846,7 +2850,7 @@ static void alarm_watch(lv_timer_t *t)
         if (!voice_busy()) voice_say(VOICE_ALARM);
         return;
     }
-    if (!al.enabled) return;
+    if (!al.enabled) { lv_timer_pause(t); return; }
     int64_t loc = shell_local_time();
     if (loc < 1700000000LL) return;
     time_t tt = (time_t)loc;
@@ -2911,5 +2915,6 @@ void apps_init(void)
 {
     tm_watch = lv_timer_create(timer_watch, 250, NULL);
     lv_timer_pause(tm_watch); /* resumed by timer_start */
-    lv_timer_create(alarm_watch, 1000, NULL);
+    al_watch = lv_timer_create(alarm_watch, 1000, NULL);
+    lv_timer_pause(al_watch);
 }
