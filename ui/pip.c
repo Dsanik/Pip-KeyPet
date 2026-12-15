@@ -245,7 +245,7 @@ static int mood_voice(int mood)
 }
 
 #define FEAT(f) (!(s.feat_off >> (f) & 1))
-#define HEARS(f) (FEAT(f) && !s.eco) /* listening for breath or bangs keeps the mic on: off when saving energy */
+#define HEARS(f) (FEAT(f)) /* listening for breath or bangs keeps the mic on: off when saving energy */
 #define ECO_FRAME_MS 50 /* energy saving: at most 20 frames a second (the face is most of the battery after the panel) */
 void pip_eco(bool on) { s.eco = on; }
 bool pip_eco_on(void) { return s.eco; }
