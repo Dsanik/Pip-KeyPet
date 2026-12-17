@@ -2897,16 +2897,16 @@ const app_t apps[] = {
     {.id = "saver", .name = "ЗАСТАВКА", .icon = ICON_TORCH, .color = 0xFFD600, .open = ss_open, .close = ss_close, .button = ss_button},
     /* the games, listed by "games" and not in the menu */
     {.id = "ball", .name = "Шарик", .icon = ICON_GAME, .color = 0xDB34F2, .open = game_open, .close = game_close, .imu = game_imu,
-     .button = game_button, .group = "games"},
-    {.id = "xo", .name = "Крестики-нолики", .icon = ICON_XO, .open = xo_open, .close = xo_close, .group = "games"},
+     .button = game_button, .awake = true, .group = "games"},
+    {.id = "xo", .name = "Крестики-нолики", .icon = ICON_XO, .open = xo_open, .close = xo_close, .awake = true, .group = "games"},
     {.id = "eight", .name = "Шар-восьмёрка", .icon = ICON_EIGHT, .open = e8_open, .close = e8_close, .imu = e8_imu, .button = e8_button,
-     .group = "games"},
+     .awake = true, .group = "games"},
     {.id = "coin", .name = "Монетка", .icon = ICON_COIN, .open = cn_open, .close = cn_close, .imu = cn_imu, .button = cn_button,
-     .group = "games"},
+     .awake = true, .group = "games"},
     {.id = "dice", .name = "Кубик", .icon = ICON_DICE, .open = dc_open, .close = dc_close, .imu = dc_imu, .button = dc_button,
-     .group = "games"},
+     .awake = true, .group = "games"},
     {.id = "maze", .name = "Лабиринт", .icon = ICON_MAZE, .open = mz_open, .close = mz_close, .imu = mz_imu, .button = mz_button,
-     .group = "games"},
+     .awake = true, .group = "games"},
 };
 const int app_total = sizeof apps / sizeof apps[0];
 const int app_count = app_total - 6; /* the games above are not in the menu */
