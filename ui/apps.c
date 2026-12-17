@@ -1053,7 +1053,6 @@ static void game_close(void)
 #define MZ_SIDE 308                /* the maze's square, centred: its corners stay inside the round glass */
 #define MZ_IMG (MZ_SIDE + 12)      /* the walls' image, with room for their thickness round the edge */
 #define MZ_PUSH 1100               /* px/s^2 for a tilt of 1 g */
-static const int mz_sizes[] = {6, 8, 10, 12};
 static struct {
     maze_t m;
     lv_obj_t *walls, *ball, *goal, *label;
@@ -1129,7 +1128,8 @@ static void mz_torch(void)
 
 static void mz_new(void)
 {
-    maze_new(&mz.m, mz_sizes[mz.level], MZ_SIDE, lv_rand(1, 0x7FFFFFFF));
+    int sz = 6 + (mz.level / 2) * 2; if (sz > MAZE_MAX) sz = MAZE_MAX;
+    maze_new(&mz.m, sz, MZ_SIDE, lv_rand(1, 0x7FFFFFFF));
     mz.next_in = 0;
     mz_draw();
     int d = (int)(mz.m.r * 2), g = (int)(mz.m.c * 0.44f);
@@ -1139,7 +1139,7 @@ static void mz_new(void)
     mz_place(mz.ball, mz.m.x, mz.m.y);
     if (TH_IS_RED) mz_torch();
     char s[48];
-    if (TH_TERMINAL) snprintf(s, sizeof s, "угрюм // лабиринт %d/4", mz.level + 1);
+    if (TH_TERMINAL) snprintf(s, sizeof s, "угрюм // лабиринт %d", mz.level + 1);
     else snprintf(s, sizeof s, "уровень %d", mz.level + 1);
     lv_label_set_text(mz.label, th_label(s));
 }
@@ -1150,7 +1150,7 @@ static void mz_tick(lv_timer_t *t)
     float dt = fminf(lv_tick_elaps(mz.last) / 1000.0f, 0.05f); /* never more than half a cell a frame: see maze_test */
     mz.last = lv_tick_get();
     if (mz.next_in > 0) { /* solved: a moment to see it, then a bigger one */
-        if ((mz.next_in -= dt) <= 0) mz.level = mz.level + 1 < 4 ? mz.level + 1 : 3, mz_new();
+        if ((mz.next_in -= dt) <= 0) mz.level++, mz_new();
         return;
     }
     maze_step(&mz.m, mz.gx * MZ_PUSH, mz.gy * MZ_PUSH, dt);
